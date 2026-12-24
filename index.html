@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muse AI Graphics Studio — Free AI Poster, Thumbnail &amp; Vector Maker</title>
+  <style>
+    :root { --bg:#060a14; --panel:#0e1628; --line:#1e293b; --ink:#f1f5f9; --muted:#94a3b8; --pri:#38bdf8; --sec:#a855f7; }
+    * { box-sizing:border-box; font-family:Inter,system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111d38 0%,var(--bg) 55%); color:var(--ink); min-height:100vh; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:14px 22px; border-bottom:1px solid var(--line); background:rgba(6,10,20,.85); backdrop-filter:blur(10px); position:sticky; top:0; z-index:20; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px; letter-spacing:-.02em; }
+    .badge { font-size:11px; padding:3px 9px; border-radius:99px; background:linear-gradient(90deg,var(--pri),var(--sec)); color:#04111d; font-weight:800; }
+    .wrap { max-width:1340px; margin:0 auto; padding:20px; display:grid; grid-template-columns:390px 1fr; gap:20px; align-items:start; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+    h2 { margin:0 0 10px; font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--pri); }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+    input, textarea, select { width:100%; background:#080e1d; color:var(--ink); border:1px solid #26354d; border-radius:10px; padding:9px 11px; font-size:13.5px; outline:none; }
+    input:focus, textarea:focus, select:focus { border-color:var(--pri); }
+    textarea { min-height:68px; resize:vertical; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .chip { background:#131f38; color:#cbd5e1; border:1px solid #293957; border-radius:8px; padding:5px 9px; font-size:11.5px; cursor:pointer; }
+    .chip:hover { border-color:var(--pri); color:#fff; }
+    .btn { width:100%; margin-top:12px; border:0; border-radius:10px; padding:11px 14px; font-weight:700; font-size:14px; cursor:pointer; transition:.15s; }
+    .btn-ai { background:linear-gradient(90deg,var(--pri),var(--sec)); color:#03111c; }
+    .btn-ai:disabled { opacity:.6; cursor:wait; }
+    .btn-alt { background:#16233d; color:#e2e8f0; border:1px solid #2b3f63; font-size:12.5px; padding:9px 12px; margin-top:8px; }
+    .status { margin-top:10px; font-size:12.5px; color:#7dd3fc; min-height:18px; }
+    .stage { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:560px; background:#070c17; border:1px dashed #24334d; border-radius:16px; padding:18px; position:relative; }
+    canvas { max-width:100%; max-height:74vh; border-radius:12px; box-shadow:0 24px 60px rgba(0,0,0,.6); background:#0b1220; }
+    .actions { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; margin-top:14px; }
+    @media (max-width:920px) { .wrap { grid-template-columns:1fr; } .actions { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Muse AI <span style="color:var(--pri)">Graphics Studio</span> <span class="badge">FREE · ZERO LOGIN</span></div>
+    <div style="font-size:12.5px;color:var(--muted)">By <a href="https://github.com/Darkshanu/muse-ai-graphics" style="color:var(--pri);text-decoration:none">@Darkshanu</a></div>
+  </header>
+  <div class="wrap">
+    <div class="card">
+      <h2>1. AI Scene &amp; Artwork</h2>
+      <label>Graphics Prompt (Poster, Thumb, Logo, Banner)</label>
+      <textarea id="prompt">Futuristic glowing cyberpunk neon sneaker floating over reflective wet obsidian studio floor, volumetric cyan and magenta rim lighting, ultra crisp commercial product photography, no text</textarea>
+      <div class="chips">
+        <button class="chip" onclick="usePreset(0)">3D Product Poster</button>
+        <button class="chip" onclick="usePreset(1)">YouTube Viral Thumb</button>
+        <button class="chip" onclick="usePreset(2)">Luxury Minimal Brand</button>
+        <button class="chip" onclick="usePreset(3)">Anime Key Visual</button>
+      </div>
+      <div class="row">
+        <div><label>Canvas Format</label>
+          <select id="ratio" onchange="resizeCanvas()">
+            <option value="1080x1080">1:1 Square Poster</option>
+            <option value="1280x720">16:9 YouTube Thumb</option>
+            <option value="1080x1920">9:16 Reels / Story</option>
+            <option value="1080x1350">4:5 Instagram Post</option>
+          </select>
+        </div>
+        <div><label>Upload Custom Photo</label><input type="file" id="upload" accept="image/*" /></div>
+      </div>
+      <button class="btn btn-ai" id="genBtn" onclick="generateAI()">Generate Free AI Artwork (FLUX)</button>
+      <button class="btn btn-alt" onclick="randomMesh()">Instant Abstract Vector Gradient</button>
+      <div class="status" id="status">Ready — edit typography below or generate FLUX AI art!</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <h2>2. Poster Typography &amp; Style</h2>
+      <div class="row">
+        <div><label>Top Badge</label><input id="badgeText" value="LIMITED EDITION" /></div>
+        <div><label>Brand Handle</label><input id="brandText" value="MUSE AI STUDIO" /></div>
+      </div>
+      <label>Main Headline</label><input id="headline" value="FUTURE IN MOTION" />
+      <label>Subheadline / CTA</label><input id="subline" value="Designed with Zero-Login AI Graphics Engine" />
+      <div class="row">
+        <div><label>Layout Position</label>
+          <select id="layout">
+            <option value="bottom">Bottom Editorial</option>
+            <option value="center">Center Impact</option>
+            <option value="top">Top Magazine</option>
+          </select>
+        </div>
+        <div><label>Accent Color</label><input type="color" id="accent" value="#38bdf8" style="height:38px;padding:3px" /></div>
+      </div>
+      <div class="row">
+        <div><label>Vignette Dim (<span id="dimVal">55</span>%)</label><input type="range" id="dim" min="0" max="85" value="55" /></div>
+        <div><label>Vector Grid Overlay</label>
+          <select id="gridToggle"><option value="on">Tech Grid ON</option><option value="off">Clean Photo</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="stage"><canvas id="cv" width="1080" height="1080"></canvas></div>
+      <div class="actions">
+        <button class="btn btn-ai" style="margin:0" onclick="exportRaster('png')">Download PNG (HD)</button>
+        <button class="btn btn-alt" style="margin:0" onclick="exportRaster('webp')">Download WebP</button>
+        <button class="btn btn-alt" style="margin:0" onclick="exportSVG()">Download Vector .SVG</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const PRESETS = [
+      { p:"Futuristic glowing cyberpunk neon sneaker floating over reflective wet obsidian studio floor, volumetric cyan and magenta rim lighting, ultra crisp commercial product photography, no text", b:"LIMITED DROP", h:"FUTURE IN MOTION", s:"Ultra-Crisp 3D Studio Render · Series 01", c:"#38bdf8" },
+      { p:"Shocked creator studio desk bathed in electric blue and orange rim light, holographic floating AI charts and glowing prism in mid-air, dramatic 35mm depth of field, no text", b:"MUST WATCH 2026", h:"10X YOUR DESIGN", s:"Free Browser AI Graphics Workflow", c:"#f97316" },
+      { p:"Minimalist matte black luxury perfume bottle resting on travertine marble pedestal with warm golden hour sunbeams and soft botanical shadows, editorial studio photography, no text", b:"ATELIER NOIR", h:"PURE ESSENCE", s:"Crafted Elegance · Paris 2026", c:"#fbbf24" },
+      { p:"Epic 3D donghua spirit samurai standing under neon sakura moon, swirling luminous cyan aura ribbons and glowing temple silhouettes, cinematic key art, no text", b:"KEY VISUAL", h:"NEON CHRONICLES", s:"Episode 01 · Official Poster", c:"#a855f7" }
+    ];
+    const SPACES = ["https://black-forest-labs-flux-1-schnell.hf.space","https://evalstate-flux1-schnell.hf.space"];
+    const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+    let bgImg = null, seed = 42;
+    function setStatus(msg) { document.getElementById("status").textContent = msg; }
+    function usePreset(i) {
+      const x = PRESETS[i];
+      prompt.value = x.p; badgeText.value = x.b; headline.value = x.h; subline.value = x.s; accent.value = x.c;
+      bgImg = null; seed = (i + 1) * 97; draw();
+    }
+    function resizeCanvas() {
+      const [w, h] = ratio.value.split("x").map(Number);
+      cv.width = w; cv.height = h; draw();
+    }
+    function randomMesh() { bgImg = null; seed = Math.floor(Math.random() * 9999); setStatus("Generated crisp vector gradient backdrop!"); draw(); }
+    function draw() {
+      const W = cv.width, H = cv.height, ac = accent.value, dimPct = Number(dim.value) / 100;
+      document.getElementById("dimVal").textContent = dim.value;
+      if (bgImg) {
+        const sc = Math.max(W / bgImg.width, H / bgImg.height);
+        const dw = bgImg.width * sc, dh = bgImg.height * sc;
+        ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      } else {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, "#050914"); g.addColorStop(0.5, "#111b36"); g.addColorStop(1, "#1e1038");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        for (let k = 0; k < 4; k++) {
+          const rx = ((seed * (k + 3) * 137) % 80 + 10) / 100 * W;
+          const ry = ((seed * (k + 5) * 211) % 80 + 10) / 100 * H;
+          const rad = ctx.createRadialGradient(rx, ry, 10, rx, ry, W * 0.55);
+          rad.addColorStop(0, k % 2 ? ac + "66" : "#a855f755");
+          rad.addColorStop(1, "transparent");
+          ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
+        }
+      }
+      if (gridToggle.value === "on") {
+        ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.lineWidth = 1;
+        const step = Math.round(W / 12);
+        for (let x = step; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = step; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      }
+      const ov = ctx.createLinearGradient(0, 0, 0, H);
+      const pos = layout.value;
+      ov.addColorStop(0, pos === "top" ? `rgba(5,9,20,${dimPct + .2})` : `rgba(5,9,20,${dimPct * .35})`);
+      ov.addColorStop(0.5, `rgba(5,9,20,${pos === "center" ? dimPct + .15 : dimPct * .3})`);
+      ov.addColorStop(1, pos === "bottom" ? `rgba(5,9,20,${Math.min(.92, dimPct + .28)})` : `rgba(5,9,20,${dimPct * .4})`);
+      ctx.fillStyle = ov; ctx.fillRect(0, 0, W, H);
+      const pad = Math.round(W * 0.07);
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.font = `700 ${Math.round(W * 0.02)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(brandText.value.toUpperCase(), pad, pad + 10);
+      let baseY = pos === "top" ? H * 0.25 : pos === "center" ? H * 0.52 : H * 0.80;
+      const bTxt = badgeText.value.trim().toUpperCase();
+      if (bTxt) {
+        ctx.font = `800 ${Math.round(W * 0.022)}px Inter,system-ui,sans-serif`;
+        const bw = ctx.measureText(bTxt).width + 32;
+        ctx.fillStyle = ac; ctx.beginPath(); ctx.roundRect(pad, baseY - Math.round(W * 0.095), bw, Math.round(W * 0.044), 99); ctx.fill();
+        ctx.fillStyle = "#04101d"; ctx.fillText(bTxt, pad + 16, baseY - Math.round(W * 0.066));
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = ac; ctx.shadowBlur = 24;
+      ctx.font = `900 ${Math.round(W * 0.072)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(headline.value.toUpperCase(), pad, baseY, W - pad * 2);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = `500 ${Math.round(W * 0.028)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(subline.value, pad, baseY + Math.round(W * 0.055), W - pad * 2);
+    }
+    async function loadBlobImage(url) {
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        return await new Promise((ok, err) => { const im = new Image(); im.onload = () => ok(im); im.onerror = err; im.src = objUrl; });
+      } catch {
+        return await new Promise((ok, err) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = err; im.src = url; });
+      }
+    }
+    async function generateAI() {
+      const btn = document.getElementById("genBtn");
+      btn.disabled = true; setStatus("Connecting to Free FLUX AI Graphics engine...");
+      const [W, H] = [Math.min(1024, Math.round(cv.width / 1.25)), Math.min(1024, Math.round(cv.height / 1.25))];
+      for (const base of SPACES) {
+        try {
+          const r1 = await fetch(`${base}/gradio_api/call/infer`, {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({ data:[prompt.value, 0, true, W, H, 4] })
+          });
+          if (!r1.ok) continue;
+          const { event_id } = await r1.json();
+          setStatus("Rendering AI scene on GPU...");
+          const sse = await fetch(`${base}/gradio_api/call/infer/${event_id}`);
+          const txt = await sse.text();
+          const m = txt.match(/"url"\s*:\s*"([^"]+)"/);
+          if (m && m[1]) {
+            bgImg = await loadBlobImage(m[1]);
+            draw(); setStatus("AI Artwork ready — customize typography & export HD!");
+            btn.disabled = false; return;
+          }
+        } catch (e) {}
+      }
+      randomMesh();
+      setStatus("AI GPU queue busy right now — loaded crisp Studio Vector Backdrop (retry AI anytime)!");
+      btn.disabled = false;
+    }
+    document.getElementById("upload").addEventListener("change", e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const im = new Image(); im.onload = () => { bgImg = im; draw(); setStatus("Loaded custom background!"); };
+      im.src = URL.createObjectURL(f);
+    });
+    function exportRaster(fmt) {
+      const a = document.createElement("a");
+      a.download = `muse-ai-poster.${fmt}`;
+      a.href = cv.toDataURL(`image/${fmt}`, 0.95);
+      a.click();
+    }
+    function exportSVG() {
+      const W = cv.width, H = cv.height, ac = accent.value;
+      const dataUrl = cv.toDataURL("image/png", 0.92);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><image href="${dataUrl}" width="${W}" height="${H}"/><rect x="36" y="36" width="${W-72}" height="${H-72}" fill="none" stroke="${ac}" stroke-opacity="0.35" stroke-width="2" rx="20"/></svg>`;
+      const a = document.createElement("a");
+      a.download = "muse-ai-vector.svg";
+      a.href = URL.createObjectURL(new Blob([svg], { type:"image/svg+xml" }));
+      a.click();
+    }
+    ["badgeText","brandText","headline","subline","layout","accent","dim","gridToggle"].forEach(id =>
+      document.getElementById(id).addEventListener("input", draw)
+    );
+    draw();
+  </script>
+</body>
+</html>
