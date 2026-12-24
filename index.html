@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>" />
   <title>Muse AI Graphics Studio — Free AI Poster, Thumbnail &amp; Vector Maker</title>
   <style>
     :root { --bg:#060a14; --panel:#0e1628; --line:#1e293b; --ink:#f1f5f9; --muted:#94a3b8; --pri:#38bdf8; --sec:#a855f7; }
@@ -100,11 +101,12 @@
   <script>
     const PRESETS = [
       { p:"Futuristic glowing cyberpunk neon sneaker floating over reflective wet obsidian studio floor, volumetric cyan and magenta rim lighting, ultra crisp commercial product photography, no text", b:"LIMITED DROP", h:"FUTURE IN MOTION", s:"Ultra-Crisp 3D Studio Render · Series 01", c:"#38bdf8" },
-      { p:"Shocked creator studio desk bathed in electric blue and orange rim light, holographic floating AI charts and glowing prism in mid-air, dramatic 35mm depth of field, no text", b:"MUST WATCH 2026", h:"10X YOUR DESIGN", s:"Free Browser AI Graphics Workflow", c:"#f97316" },
+      { p:"Creator studio desk bathed in electric blue and orange rim light, holographic floating AI charts and glowing prism in mid-air, dramatic 35mm depth of field, no text", b:"MUST WATCH 2026", h:"10X YOUR DESIGN", s:"Free Browser AI Graphics Workflow", c:"#f97316" },
       { p:"Minimalist matte black luxury perfume bottle resting on travertine marble pedestal with warm golden hour sunbeams and soft botanical shadows, editorial studio photography, no text", b:"ATELIER NOIR", h:"PURE ESSENCE", s:"Crafted Elegance · Paris 2026", c:"#fbbf24" },
       { p:"Epic 3D donghua spirit samurai standing under neon sakura moon, swirling luminous cyan aura ribbons and glowing temple silhouettes, cinematic key art, no text", b:"KEY VISUAL", h:"NEON CHRONICLES", s:"Episode 01 · Official Poster", c:"#a855f7" }
     ];
-    const SPACES = ["https://black-forest-labs-flux-1-schnell.hf.space","https://evalstate-flux1-schnell.hf.space"];
+    const SPACES = ["https://evalstate-flux1-schnell.hf.space","https://black-forest-labs-flux-1-schnell.hf.space"];
+    const AI_DIMS = { "1080x1080":[768,768], "1280x720":[768,448], "1080x1920":[512,896], "1080x1350":[768,960] };
     const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
     let bgImg = null, seed = 42;
     function setStatus(msg) { document.getElementById("status").textContent = msg; }
@@ -172,40 +174,65 @@
       ctx.fillText(subline.value, pad, baseY + Math.round(W * 0.055), W - pad * 2);
     }
     async function loadBlobImage(url) {
-      try {
-        const res = await fetch(url);
-        const blob = await res.blob();
-        const objUrl = URL.createObjectURL(blob);
-        return await new Promise((ok, err) => { const im = new Image(); im.onload = () => ok(im); im.onerror = err; im.src = objUrl; });
-      } catch {
-        return await new Promise((ok, err) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = err; im.src = url; });
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("fetch failed");
+      const blob = await res.blob();
+      if (!blob.type.startsWith("image/") || blob.size < 1024) throw new Error("not image");
+      const objUrl = URL.createObjectURL(blob);
+      return await new Promise((ok, err) => { const im = new Image(); im.onload = () => ok(im); im.onerror = err; im.src = objUrl; });
+    }
+    async function tryHorde(p) {
+      const r = await fetch("https://aihorde.net/api/v2/generate/async", {
+        method:"POST", headers:{ "Content-Type":"application/json", "apikey":"0000000000" },
+        body:JSON.stringify({ prompt:p, params:{ width:512, height:512, steps:18, n:1 } })
+      });
+      if (!r.ok) return null;
+      const { id } = await r.json(); if (!id) return null;
+      for (let i = 0; i < 12; i++) {
+        await new Promise(ok => setTimeout(ok, 2500));
+        const st = await (await fetch(`https://aihorde.net/api/v2/generate/status/${id}`)).json();
+        const imgUrl = st?.generations?.[0]?.img;
+        if (imgUrl) return await loadBlobImage(imgUrl);
       }
+      return null;
     }
     async function generateAI() {
       const btn = document.getElementById("genBtn");
       btn.disabled = true; setStatus("Connecting to Free FLUX AI Graphics engine...");
-      const [W, H] = [Math.min(1024, Math.round(cv.width / 1.25)), Math.min(1024, Math.round(cv.height / 1.25))];
+      const [W, H] = AI_DIMS[ratio.value] || [768, 768];
       for (const base of SPACES) {
         try {
           const r1 = await fetch(`${base}/gradio_api/call/infer`, {
             method:"POST", headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({ data:[prompt.value, 0, true, W, H, 4] })
+            body:JSON.stringify({ data:[prompt.value, Math.floor(Math.random()*999999), true, W, H, 4] })
           });
           if (!r1.ok) continue;
           const { event_id } = await r1.json();
-          setStatus("Rendering AI scene on GPU...");
+          setStatus("Rendering AI artwork on FLUX GPU...");
           const sse = await fetch(`${base}/gradio_api/call/infer/${event_id}`);
           const txt = await sse.text();
           const m = txt.match(/"url"\s*:\s*"([^"]+)"/);
           if (m && m[1]) {
             bgImg = await loadBlobImage(m[1]);
-            draw(); setStatus("AI Artwork ready — customize typography & export HD!");
+            draw(); setStatus("FLUX AI Artwork ready — customize & export HD!");
             btn.disabled = false; return;
           }
-        } catch (e) {}
+        } catch {}
       }
+      try {
+        setStatus("FLUX queue busy — trying Pollinations AI GPU...");
+        const pUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.value)}?width=${W}&height=${H}&nologo=true&seed=${Date.now()}`;
+        bgImg = await loadBlobImage(pUrl);
+        draw(); setStatus("Pollinations AI Artwork ready — customize & export HD!");
+        btn.disabled = false; return;
+      } catch {}
+      try {
+        setStatus("Trying AI Horde distributed GPU (15-25s)...");
+        const hImg = await tryHorde(prompt.value);
+        if (hImg) { bgImg = hImg; draw(); setStatus("AI Horde Artwork ready — customize & export HD!"); btn.disabled = false; return; }
+      } catch {}
       randomMesh();
-      setStatus("AI GPU queue busy right now — loaded crisp Studio Vector Backdrop (retry AI anytime)!");
+      setStatus("AI GPU queue busy right now — loaded crisp Studio Vector Backdrop!");
       btn.disabled = false;
     }
     document.getElementById("upload").addEventListener("change", e => {
