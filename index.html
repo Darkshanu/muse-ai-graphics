@@ -43,7 +43,7 @@
     <div class="card">
       <h2>1. AI Scene &amp; Artwork</h2>
       <label>Graphics Prompt (Poster, Thumb, Logo, Banner)</label>
-      <textarea id="prompt">Futuristic glowing cyberpunk neon sneaker floating over reflective wet obsidian studio floor, volumetric cyan and magenta rim lighting, ultra crisp commercial product photography, no text</textarea>
+      <textarea id="promptInput">Futuristic glowing cyberpunk neon sneaker floating over reflective wet obsidian studio floor, volumetric cyan and magenta rim lighting, ultra crisp commercial product photography, no text</textarea>
       <div class="chips">
         <button class="chip" onclick="usePreset(0)">3D Product Poster</button>
         <button class="chip" onclick="usePreset(1)">YouTube Viral Thumb</button>
@@ -63,7 +63,7 @@
       </div>
       <button class="btn btn-ai" id="genBtn" onclick="generateAI()">Generate Free AI Artwork (FLUX)</button>
       <button class="btn btn-alt" onclick="randomMesh()">Instant Abstract Vector Gradient</button>
-      <div class="status" id="status">Ready — edit typography below or generate FLUX AI art!</div>
+      <div class="status" id="statusMsg">Ready — edit typography below or generate FLUX AI art!</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
       <h2>2. Poster Typography &amp; Style</h2>
       <div class="row">
@@ -99,6 +99,7 @@
     </div>
   </div>
   <script>
+    const el = id => document.getElementById(id);
     const PRESETS = [
       { p:"Futuristic glowing cyberpunk neon sneaker floating over reflective wet obsidian studio floor, volumetric cyan and magenta rim lighting, ultra crisp commercial product photography, no text", b:"LIMITED DROP", h:"FUTURE IN MOTION", s:"Ultra-Crisp 3D Studio Render · Series 01", c:"#38bdf8" },
       { p:"Creator studio desk bathed in electric blue and orange rim light, holographic floating AI charts and glowing prism in mid-air, dramatic 35mm depth of field, no text", b:"MUST WATCH 2026", h:"10X YOUR DESIGN", s:"Free Browser AI Graphics Workflow", c:"#f97316" },
@@ -107,22 +108,22 @@
     ];
     const SPACES = ["https://evalstate-flux1-schnell.hf.space","https://black-forest-labs-flux-1-schnell.hf.space"];
     const AI_DIMS = { "1080x1080":[768,768], "1280x720":[768,448], "1080x1920":[512,896], "1080x1350":[768,960] };
-    const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+    const cv = el("cv"), ctx = cv.getContext("2d");
     let bgImg = null, seed = 42;
-    function setStatus(msg) { document.getElementById("status").textContent = msg; }
+    function setStatus(msg) { el("statusMsg").textContent = msg; }
     function usePreset(i) {
       const x = PRESETS[i];
-      prompt.value = x.p; badgeText.value = x.b; headline.value = x.h; subline.value = x.s; accent.value = x.c;
+      el("promptInput").value = x.p; el("badgeText").value = x.b; el("headline").value = x.h; el("subline").value = x.s; el("accent").value = x.c;
       bgImg = null; seed = (i + 1) * 97; draw();
     }
     function resizeCanvas() {
-      const [w, h] = ratio.value.split("x").map(Number);
+      const [w, h] = el("ratio").value.split("x").map(Number);
       cv.width = w; cv.height = h; draw();
     }
     function randomMesh() { bgImg = null; seed = Math.floor(Math.random() * 9999); setStatus("Generated crisp vector gradient backdrop!"); draw(); }
     function draw() {
-      const W = cv.width, H = cv.height, ac = accent.value, dimPct = Number(dim.value) / 100;
-      document.getElementById("dimVal").textContent = dim.value;
+      const W = cv.width, H = cv.height, ac = el("accent").value, dimPct = Number(el("dim").value) / 100;
+      el("dimVal").textContent = el("dim").value;
       if (bgImg) {
         const sc = Math.max(W / bgImg.width, H / bgImg.height);
         const dw = bgImg.width * sc, dh = bgImg.height * sc;
@@ -140,14 +141,14 @@
           ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
         }
       }
-      if (gridToggle.value === "on") {
+      if (el("gridToggle").value === "on") {
         ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.lineWidth = 1;
         const step = Math.round(W / 12);
         for (let x = step; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
         for (let y = step; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
       }
       const ov = ctx.createLinearGradient(0, 0, 0, H);
-      const pos = layout.value;
+      const pos = el("layout").value;
       ov.addColorStop(0, pos === "top" ? `rgba(5,9,20,${dimPct + .2})` : `rgba(5,9,20,${dimPct * .35})`);
       ov.addColorStop(0.5, `rgba(5,9,20,${pos === "center" ? dimPct + .15 : dimPct * .3})`);
       ov.addColorStop(1, pos === "bottom" ? `rgba(5,9,20,${Math.min(.92, dimPct + .28)})` : `rgba(5,9,20,${dimPct * .4})`);
@@ -155,9 +156,9 @@
       const pad = Math.round(W * 0.07);
       ctx.fillStyle = "rgba(255,255,255,0.75)";
       ctx.font = `700 ${Math.round(W * 0.02)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(brandText.value.toUpperCase(), pad, pad + 10);
+      ctx.fillText(el("brandText").value.toUpperCase(), pad, pad + 10);
       let baseY = pos === "top" ? H * 0.25 : pos === "center" ? H * 0.52 : H * 0.80;
-      const bTxt = badgeText.value.trim().toUpperCase();
+      const bTxt = el("badgeText").value.trim().toUpperCase();
       if (bTxt) {
         ctx.font = `800 ${Math.round(W * 0.022)}px Inter,system-ui,sans-serif`;
         const bw = ctx.measureText(bTxt).width + 32;
@@ -167,11 +168,11 @@
       ctx.fillStyle = "#ffffff";
       ctx.shadowColor = ac; ctx.shadowBlur = 24;
       ctx.font = `900 ${Math.round(W * 0.072)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(headline.value.toUpperCase(), pad, baseY, W - pad * 2);
+      ctx.fillText(el("headline").value.toUpperCase(), pad, baseY, W - pad * 2);
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#cbd5e1";
       ctx.font = `500 ${Math.round(W * 0.028)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(subline.value, pad, baseY + Math.round(W * 0.055), W - pad * 2);
+      ctx.fillText(el("subline").value, pad, baseY + Math.round(W * 0.055), W - pad * 2);
     }
     async function loadBlobImage(url) {
       const res = await fetch(url);
@@ -197,14 +198,14 @@
       return null;
     }
     async function generateAI() {
-      const btn = document.getElementById("genBtn");
+      const btn = el("genBtn"), p = el("promptInput").value.trim() || PRESETS[0].p;
       btn.disabled = true; setStatus("Connecting to Free FLUX AI Graphics engine...");
-      const [W, H] = AI_DIMS[ratio.value] || [768, 768];
+      const [W, H] = AI_DIMS[el("ratio").value] || [768, 768];
       for (const base of SPACES) {
         try {
           const r1 = await fetch(`${base}/gradio_api/call/infer`, {
             method:"POST", headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({ data:[prompt.value, Math.floor(Math.random()*999999), true, W, H, 4] })
+            body:JSON.stringify({ data:[p, Math.floor(Math.random()*999999), true, W, H, 4] })
           });
           if (!r1.ok) continue;
           const { event_id } = await r1.json();
@@ -221,21 +222,21 @@
       }
       try {
         setStatus("FLUX queue busy — trying Pollinations AI GPU...");
-        const pUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.value)}?width=${W}&height=${H}&nologo=true&seed=${Date.now()}`;
+        const pUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=${W}&height=${H}&nologo=true&seed=${Date.now()}`;
         bgImg = await loadBlobImage(pUrl);
         draw(); setStatus("Pollinations AI Artwork ready — customize & export HD!");
         btn.disabled = false; return;
       } catch {}
       try {
         setStatus("Trying AI Horde distributed GPU (15-25s)...");
-        const hImg = await tryHorde(prompt.value);
+        const hImg = await tryHorde(p);
         if (hImg) { bgImg = hImg; draw(); setStatus("AI Horde Artwork ready — customize & export HD!"); btn.disabled = false; return; }
       } catch {}
       randomMesh();
       setStatus("AI GPU queue busy right now — loaded crisp Studio Vector Backdrop!");
       btn.disabled = false;
     }
-    document.getElementById("upload").addEventListener("change", e => {
+    el("upload").addEventListener("change", e => {
       const f = e.target.files?.[0]; if (!f) return;
       const im = new Image(); im.onload = () => { bgImg = im; draw(); setStatus("Loaded custom background!"); };
       im.src = URL.createObjectURL(f);
@@ -247,7 +248,7 @@
       a.click();
     }
     function exportSVG() {
-      const W = cv.width, H = cv.height, ac = accent.value;
+      const W = cv.width, H = cv.height, ac = el("accent").value;
       const dataUrl = cv.toDataURL("image/png", 0.92);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><image href="${dataUrl}" width="${W}" height="${H}"/><rect x="36" y="36" width="${W-72}" height="${H-72}" fill="none" stroke="${ac}" stroke-opacity="0.35" stroke-width="2" rx="20"/></svg>`;
       const a = document.createElement("a");
@@ -256,7 +257,7 @@
       a.click();
     }
     ["badgeText","brandText","headline","subline","layout","accent","dim","gridToggle"].forEach(id =>
-      document.getElementById(id).addEventListener("input", draw)
+      el(id).addEventListener("input", draw)
     );
     draw();
   </script>
